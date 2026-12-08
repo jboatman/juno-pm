@@ -1,6 +1,6 @@
 # Juno PM
 
-> _(one-line pitch: what Juno does, for whom, in one sentence)_
+> Juno is an AI Associate PM that helps RocketShip's product manager move faster without adding headcount. It turns scattered signals into insight, drafts the specs that unblock delivery, and flags the risks that deserve attention.
 
 _Your name · cohort · date_
 
