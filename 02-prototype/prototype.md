@@ -4,48 +4,73 @@
 
 ## Prototype link
 
-**Juno · Weekly signal brief:** https://claude.ai/artifact/1HgmsNTDWvLDPLMhVhVcAZ
+**Juno · Launch check-in:** https://claude.ai/artifact/1HgmsNTDWvLDPLMhVhVcAZ
 
-Built in Claude (Code tab) and published as a public Claude artifact. Live runs send Juno's [M1 skill file](../01-prompting/skill-file.md) to Claude word for word, followed by the week's signals.
+Built in Claude (Code tab) and published as a public Claude artifact. Live runs send Juno's [M1 skill file](../01-prompting/skill-file.md) to Claude word for word, followed by each launch's success criteria and data.
 
 ## What it demonstrates
 
-**The one flow:** a PM's Monday morning synthesis. One week of signals from all six places RocketShip's signals live today (**Jira, NPS, Slack, meeting notes, usage data, engineering escalations**) goes in. A ranked insight brief the PM can act on comes out.
+**The problem:** features ship, the team moves on, and nobody goes back to check whether they worked. Success criteria sit in a spec nobody reopens.
 
-- **Candidate:** Weekly signal brief (Juno pillar: *turning scattered signals into insight*; use case: **Insights**).
-- **Who / when:** the PM, first thing Monday before weekly planning, or mid-sprint when a thread starts spiraling.
-- **What it takes off my plate:** about 2 hours of hand-tagging tickets, counting repeats and hunting for quotes every week.
-- **Output, per the skill file's Format:** a one-line bottom line; up to 5 ranked themes, each with signal count, customer count, source types, a real quote and source ID, a confidence label, and a next step (investigate, spec it, or watch); up to 3 conflicts and gaps; and a collapsible reasoning section.
-- **Source toggles:** each source can be switched off, to test how much a theme depends on one source.
+**The one flow:** a launch check-in. For every launched feature, Juno takes the success criteria it shipped with, checks them against the data, and returns a scorecard the PM can act on.
+
+- **Candidate:** Launch check-in (Juno pillars: *flagging risks* and *turning signals into insight*; use cases: **Insights**, then **Automation** once it runs on a 30/60/90-day schedule).
+- **Who / when:** the PM, at each launch's day-30, day-60 and day-90 checkpoints, and before quarterly planning.
+- **What it takes off my plate:** chasing down data for features we've already moved on from: pulling dashboards, Salesforce notes and churn reasons by hand, or more often never doing it at all.
+- **Sources (hypothetical access):** success criteria plus **product usage, Salesforce, churn, NPS, Jira, Slack, meeting notes and engineering escalations**.
+- **Output, per the skill file's Format:**
+  - a one-line bottom line
+  - a scorecard ordered Off track → Can't tell → On track, showing target vs. actual for each criterion, a verdict, a confidence label, source IDs and a recommendation (Keep, Iterate, Kill or Instrument)
+  - a "Needs a decision" list
+  - caveats
+  - a collapsible reasoning section
+- **Sample run (5 launches):**
+  - **Guided team invites** is **Off track**: it missed both goals, and a churned customer said their team "never really got set up".
+  - **AI summaries on mobile** and **Dark mode** are **Can't tell**: their criteria were vague or never written.
+  - **SAML SSO** and **Bulk export v2** are **On track**.
+- **Source toggles:** turning off a source, e.g. product usage, shows how verdicts fall back to "Can't tell" without data.
 
 ### Build prompt (Role · Task · Constraints · Format)
 
-- **Role:** Juno, RocketShip's AI Associate PM. An evidence-first researcher that recommends and never acts on its own.
-- **Task:** take one week of signals from the six sources and return a ranked insight brief.
+- **Role:** Juno, RocketShip's AI Associate PM. A skeptical product analyst that gives verdicts and recommendations, never changes roadmaps or kills features itself.
+- **Task:** for each launched feature:
+  1. Check its criteria are measurable (metric, target, date).
+  2. Find its 30/60/90-day checkpoint.
+  3. Compare target vs. actual.
+  4. Give a verdict: On track, Off track or Can't tell.
+  5. Explain why, using qualitative sources.
+  6. Recommend Keep, Iterate, Kill or Instrument.
 - **Constraints:**
-  - every quote traces to a real source ID
-  - count customers, not tickets
-  - usage data and escalations count as signals, not customers
-  - fewer than 3 customers means Low confidence
+  - every Met or Missed cites a source ID
+  - no measurable criterion means no verdict
+  - don't grade a criterion before its date
+  - correlation isn't cause
+  - a verdict resting on one source is Low confidence
   - remove emails and phone numbers from quotes
-  - **refuse** with fewer than 5 signals
-- **Format:** bottom line, ranked table of at most 5 themes, conflicts and gaps, collapsed reasoning.
+  - **refuse** with no criteria or data, or when asked to spin the results
+- **Format:** bottom line, scorecard of up to 8 features, needs a decision, caveats, collapsed reasoning.
 
 ## Debrief
 
 - **What worked:**
-  - Running every signal through one skill file kept the output honest. Counts are per customer, every quote traces to a source ID, and thin themes are labelled Low instead of oversold.
-  - Mixing sources was the real win. Exports show up in all six sources plus a 38% failure rate in usage data, so it's an obvious #1. Mobile logouts have only 1 named customer, but usage shows re-logins up 4x. The brief flags that as a conflict instead of hiding it.
-  - The guardrails are also checked in code, not just in the prompt: the under-5-signals refusal, the 5-theme cap, Low confidence under 3 customers, flagging any source ID that isn't in the input, and masking emails and phone numbers.
+  - The "Can't tell" verdict is the most useful output. It shows that launches with vague goals ("improve engagement") can't be judged at all, which is the real root of the problem.
+  - Putting target and actual side by side, with source IDs, makes each verdict easy to check and hard to argue with.
+  - Mixing in qualitative sources explains the numbers. Invites missed their goals, and a meeting note and a churn exit survey show why: admins thought the step was optional.
+  - The guardrails are also checked in code:
+    - every evidence ID must exist in the input
+    - a verdict with no measured criterion becomes "Can't tell"
+    - single-source verdicts are capped at Low
+    - the scorecard is capped at 8 features
+    - emails and phone numbers are masked
 - **What broke / felt like a toy:**
-  - The signals are pasted sample text. Nothing is pulled from Jira, Slack, NPS or usage dashboards yet, and the IDs and accounts are made up.
-  - The example brief shown on load was written by hand to the skill file. Only live runs come from Claude, and they vary from run to run.
+  - All data is pasted sample text, and Salesforce, usage, churn and the rest are hypothetical. In reality, getting clean per-feature usage data is the hardest part.
+  - It only works if success criteria were written down at launch. Juno can flag a vague goal, but it can't fix one after the fact.
+  - The example scorecard shown on load was written by hand to the skill file. Only live runs come from Claude, and they vary from run to run.
+  - It's a one-off check, not a schedule. Nothing reminds anyone at day 30, 60 or 90 yet.
   - The page holds a copy of the skill file, so editing `skill-file.md` means republishing the prototype.
-  - The confidence rule ignores usage data. A problem that shows up broadly in usage but comes from only one vocal customer still scores Low.
-  - It can take a few seconds to load, and it looks blank until it does.
 - **What I'd change next pass:**
-  - Connect real sources: Jira first, through the Atlassian connector, then Slack and usage data.
-  - Let strong usage data raise confidence, e.g. a theme that also shows up in usage data with a large change gets bumped up a level.
-  - Weight sources differently: an escalation or renewal-risk mention should count more than a single NPS comment.
-  - Save each week's brief so themes can be tracked week over week (rising, falling or new).
+  - Capture success criteria at launch: have Juno read the spec or PRD and reject goals without a metric, target and date.
+  - Run on a schedule: post a check-in to Slack at each feature's day 30, 60 and 90 (the Automation step).
+  - Connect real data: product analytics first, then Salesforce for renewals, expansions and churn.
+  - Track each feature's verdict over time, so a launch drifting from On track to Off track gets flagged.
   - Have the page read `skill-file.md` from the repo directly, so the two can't drift apart.

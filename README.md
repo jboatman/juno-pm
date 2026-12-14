@@ -1,6 +1,6 @@
 # Juno PM
 
-> Juno is an AI Associate PM that helps RocketShip's product manager move faster without adding headcount. It turns scattered signals into insight, drafts the specs that unblock delivery, and flags the risks that deserve attention.
+> Juno is an AI Associate PM that checks whether RocketShip's launched features actually worked, scoring each launch against its success criteria using usage, Salesforce, churn and customer signals, so wins get closed out and misses get fixed instead of forgotten.
 
 _Jeremy Boatman · December 14, 2026_
 
