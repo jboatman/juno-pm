@@ -2,7 +2,7 @@
 
 > Juno is an AI Associate PM that helps RocketShip's product manager move faster without adding headcount. It turns scattered signals into insight, drafts the specs that unblock delivery, and flags the risks that deserve attention.
 
-_Your name · cohort · date_
+_Jeremy Boatman · December 14, 2026_
 
 This repo is my final project for the **AI Product Management Certification**. Each module's artifact lives in its own folder.
 
