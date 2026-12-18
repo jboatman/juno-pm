@@ -26,7 +26,7 @@ Built in Claude (Code tab) and published as a public Claude artifact. Live runs 
   - caveats
   - a collapsible reasoning section
 - **Sample run (6 launches, as of Dec 14):**
-  - **Guided team invites** is **Off track** with a month still to go: both numbers have barely moved in six weeks (3.1 → 2.9 days; 41% → 42%), so it can't reach its Jan 15 target. A meeting note and a churned customer show why.
+  - **Guided team invites** is **Off track** with a month still to go: both numbers have barely moved in six weeks (3.1 → 2.9 days; 41% → 42%), so it can't reach its Jan 15 target. A meeting note and a churned customer show why. Its activation target was lowered from 50% to 45% after it fell behind, so the row is tagged **Criteria changed**, shows the result against both versions, and asks the PM to confirm the change.
   - **AI summaries on mobile** and **Dark mode** are **Can't tell**: one has a vague goal, the other has no PRD criteria or dates.
   - **SAML SSO** is **On track**, met early. Slack mentions a bigger goal ("all 5 deals"), but it isn't in the PRD, so it isn't graded.
   - **Bulk export v2** is **On track**: both targets met by its Dec 1 target date.
@@ -46,6 +46,7 @@ Built in Claude (Code tab) and published as a public Claude artifact. Live runs 
   7. Recommend Keep, Iterate, Kill, Instrument or Wait.
 - **Constraints:**
   - criteria and dates come only from the PRD
+  - changes are never silent: a criterion changed since launch is graded against the current version, tagged with old vs. new, date and who, and also scored against the launch version
   - nothing is graded before its data-ready date, and nothing is Missed before its target date
   - every Met, Not yet or Missed cites a source ID
   - no measurable criterion means no verdict
@@ -61,10 +62,12 @@ Built in Claude (Code tab) and published as a public Claude artifact. Live runs 
 - **What worked:**
   - The "Can't tell" verdict is the most useful output. It shows that launches with vague goals ("improve engagement") can't be judged at all, which is the real root of the problem.
   - The time box removes the biggest false alarm: slow-adopting features aren't flagged as failing before their data can show anything.
+  - Criteria can change, but never silently. Showing the launch version next to the current one makes a lowered target visible without blocking legitimate fixes.
   - Past scorecards turn a snapshot into a trend. Invites hasn't missed its target yet, but the trend shows it will, so the PM can act a month early.
   - Putting target and actual side by side, with source IDs, makes each verdict easy to check and hard to argue with.
   - The guardrails are also checked in code:
     - a criterion that doesn't come from a PRD line isn't graded
+    - every criterion changed since launch is tagged from the PRD's change history, even if Juno misses it, and a late or post-Off-track change is added to "Needs a decision"
     - nothing is graded before its data-ready date
     - nothing is Missed before its target date, and a Missed target at the target date means Off track
     - a feature with no time box is "Can't tell"

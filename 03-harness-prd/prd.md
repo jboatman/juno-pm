@@ -21,12 +21,12 @@ A PRD without both dates gets **Can't tell: no time box**, with a suggested pair
 
 | Surface | Specification |
 |---|---|
-| 01 Context | Success criteria, data-ready date and target date from the feature's PRD (the only source of criteria), plus product usage, Salesforce, churn, NPS, Jira, Slack, meeting notes and escalations, scoped to the features being checked and the window since launch. No HR, finance or personal data. |
+| 01 Context | Success criteria, data-ready date and target date from the feature's current PRD (the only source of criteria; any change since launch is flagged), plus product usage, Salesforce, churn, NPS, Jira, Slack, meeting notes and escalations, scoped to the features being checked and the window since launch. No HR, finance or personal data. |
 | 02 Tools | Strict allowlist: Juno can call only the 14 tools granted in 02, each through a scoped service account. Read: features in their time box, feature PRD, scorecard history, usage, Salesforce, churn, NPS / Jira / Slack / notes / escalations. Draft: scorecard, criterion rewrite, Jira follow-up ticket. Write: save scorecard to history, save final verdict, file Jira ticket. Send: scorecard to the owning PM. |
 | 03 Loop | At most 15 tool calls per check-in run, 2 retries per failed source. Stops and hands back on missing criteria, conflicting data, or an unreachable primary metric. |
-| 04 Memory | Every run's scorecard per feature, with target vs. actual for each criterion, so progress shows over time (team scope, kept for the life of the feature); PM overrides (team scope); raw source text (run scope, discarded after). |
-| 05 Permissions | read: auto · draft: auto · write: confirm · send: auto to the PM only; blocked to anyone else. |
-| 06 Verification | Every Met/Missed traces to a real source ID and a number in that source; criteria match the feature's PRD; nothing graded before its data-ready date; verdict rules re-checked in code; the scorecard fails closed to "Can't tell" rather than guessing. |
+| 04 Memory | A snapshot of each feature's PRD criteria and dates at launch; every run's scorecard per feature, with the criteria version it was graded against, with target vs. actual for each criterion, so progress shows over time (team scope, kept for the life of the feature); PM overrides (team scope); raw source text (run scope, discarded after). |
+| 05 Permissions | read: auto · draft: auto · write: auto for scorecard history, confirm for verdicts and tickets · send: auto to the PM only; blocked to anyone else. |
+| 06 Verification | Every Met/Missed traces to a real source ID and a number in that source; criteria match the current PRD, and any change since launch is shown with old vs. new; nothing graded before its data-ready date; verdict rules re-checked in code; the scorecard fails closed to "Can't tell" rather than guessing. |
 
 ## 01 Context · Data Requirements
 
@@ -49,7 +49,12 @@ A PRD without both dates gets **Can't tell: no time box**, with a suggested pair
 - **SLA of truth:**
   - Usage and Salesforce: as of the previous day's warehouse load (under 24 hours old). Every scorecard prints its "data as of" date.
   - NPS, Jira, Slack, notes, escalations: read live at run time.
-  - Criteria and time box: read live from the PRD. If a criterion or date changes after launch, Juno grades against the version that existed at launch and flags the change for the PM to confirm.
+  - Criteria and time box: read live from the PRD each run, so Juno always grades against the **current** criteria and dates.
+- **When criteria or dates change after launch:** changing them is allowed (a baseline was wrong, the strategy moved), but it is never silent.
+  - **How Juno knows:** on its first run for a feature, Juno saves a snapshot of the PRD's criteria and dates as the launch baseline. Every run compares the current PRD with that snapshot and with the last run, and reads the PRD's version history for who changed it and when.
+  - **How it's shown:** the scorecard row gets a **Criteria changed** tag with old vs. new, the date and who changed it, e.g. "activation target 50% → 45% on Dec 9, by the feature PM".
+  - **Both results:** Juno grades against the current criteria, and also shows the result against the launch version, e.g. "Not yet against 45%; also Not yet against the launch target of 50%".
+  - **Escalation:** a change made after the feature was already Off track, or in the 2 weeks before its target date, goes under "Needs a decision" for the PM to confirm. Those are the changes most likely to be moving the goalposts.
 - **When a source is unreachable:**
   - **Product usage or the feature's PRD (primary):** fail loudly. Every criterion that depends on it is marked "No data", the verdict is **Can't tell**, and the scorecard names the source that was down. Juno never fills the gap from qualitative sources.
   - **Any other source (supporting):** degrade. Juno still produces the verdict, lowers confidence one step, and lists the missing source in Caveats.
@@ -63,7 +68,7 @@ A PRD without both dates gets **Can't tell: no time box**, with a suggested pair
   | Tool | What it does | Side-effect class |
   |---|---|---|
   | `list_features_in_window` | Features whose time box is open this week (past launch, not past target date) | read |
-  | `get_feature_prd` | Feature, owner, launch date, success criteria, data-ready date and target date, as written at launch | read |
+  | `get_feature_prd` | Feature, owner, launch date, success criteria, data-ready date and target date: the current version, plus its version history (who changed what, and when) | read |
   | `get_scorecard_history` | Juno's past scorecards and PM overrides for a feature | read |
   | `query_usage` | Pre-approved metric queries for a feature's events (no free-form SQL) | read |
   | `query_salesforce` | Renewals, expansions and opportunities that reference the feature | read |
@@ -78,7 +83,7 @@ A PRD without both dates gets **Can't tell: no time box**, with a suggested pair
   | `send_scorecard_to_pm` | Deliver the scorecard to the owning PM by Slack DM or email | send |
 
 - **Deliberate omissions:**
-  - **No `edit_criteria` or `edit_time_box`.** Juno can propose a rewrite or a new date, but can never change a feature's PRD. Moving the goalposts after launch is exactly the failure this product exists to catch.
+  - **No `edit_criteria` or `edit_time_box`.** Juno can propose a rewrite or a new date, but can never change a feature's PRD. People can change it, and every change is flagged (see 01); Juno moving its own goalposts is exactly the failure this product exists to catch.
   - **No feature-flag, rollback or roadmap tools.** "Kill" is a recommendation. Turning a feature off affects every customer and belongs to a human.
   - **No posting to shared channels or emailing customers.** Results are shared by the PM, after they've read them.
   - **No free-form SQL.** Usage comes only from pre-approved metric queries, so Juno can't hunt for a flattering number.
@@ -92,7 +97,7 @@ A PRD without both dates gets **Can't tell: no time box**, with a suggested pair
   - the target date has arrived, so a final verdict is due
   - sources conflict on the primary metric, e.g. usage up but escalations spiking on the same flow
   - the primary data source is unreachable
-  - the criteria or dates were changed after launch
+  - the criteria or dates were changed after the feature was already Off track, or in the 2 weeks before its target date
   - a verdict would be **Kill**: always surfaced for a human decision, never only listed in the table
 - **Latency and cost target:** this is a scheduled weekly job, not a chat, so it's tuned for cost over speed.
   - p95 under 90 seconds per run of up to 8 features.
@@ -105,7 +110,8 @@ A PRD without both dates gets **Can't tell: no time box**, with a suggested pair
 
   | Fact | Scope | Expiry |
   |---|---|---|
-  | **Every run's scorecard**: date, status (Too early / on pace / off pace / final), target vs. actual for each criterion, confidence and evidence IDs | Team (per feature) | Life of the feature, plus 1 year after it's retired |
+  | **Launch snapshot** of the PRD's criteria, data-ready date and target date | Team (per feature) | Life of the feature; never overwritten |
+  | **Every run's scorecard**: date, status (Too early / on pace / off pace / final), target vs. actual for each criterion, the criteria version it was graded against, confidence and evidence IDs | Team (per feature) | Life of the feature, plus 1 year after it's retired |
   | Final verdict at the target date | Team (per feature) | Same as above |
   | PM overrides of a verdict, with the PM's reason | Team (per feature) | Same as the verdict it overrides |
   | Approved criterion rewrites | Team (per feature) | Until the feature is retired |
@@ -116,6 +122,7 @@ A PRD without both dates gets **Can't tell: no time box**, with a suggested pair
 - **Progress over time:** because every scorecard is kept, each new scorecard shows the trend for each criterion since the data-ready date (e.g. "export failure rate 12% → 8% → 5%, target 5% by Mar 1"). The PM can see whether a feature is closing the gap, stalled, or sliding, not just where it stands today.
 - **Expiry:** as in the table. Raw source text is never kept between runs; Juno re-reads sources each time so a corrected number is always picked up. Past scorecards are never rewritten: if a source number is later corrected, the next scorecard notes the correction rather than editing history.
 - **Write rules:**
+  - The launch snapshot is written once, on Juno's first run for a feature, and never changes afterward, even if the PRD does.
   - Each run's scorecard is saved to history automatically (`save_scorecard`), because a history entry only records what Juno said; it isn't an official verdict.
   - Only an approved `save_verdict` writes a final verdict. Drafts are never stored as verdicts.
   - **The PM outranks the model.** If the PM overrides a verdict, the override and its reason are stored, and the next check-in shows both Juno's reading and the PM's override. Juno doesn't silently re-flip it, and it doesn't hide its own reading either.
@@ -145,6 +152,7 @@ A PRD without both dates gets **Can't tell: no time box**, with a suggested pair
 | A slow-adopting feature is flagged as failing before its data can show anything | Time box: Too early until the data-ready date; Missed only on or after the target date |
 | A false "On track" lets a failing feature be forgotten | Verdicts need a measurable criterion and a cited number; otherwise Can't tell |
 | A false "Off track" or "Kill" damages a team | Kill always escalates to the PM; nothing is sent beyond the PM |
+| Goalposts moved quietly: criteria lowered after a feature falls behind | Every change since launch is tagged with old vs. new, date and who; results shown against both versions; late or post-Off-track changes escalate to the PM |
 | Spinning: someone asks Juno to make a launch look good | Hard refusal in the skill file; no tool can edit criteria or filter data |
 | Correlation read as cause, e.g. a renewal credited to one feature | Supporting sources can't change a verdict on their own; the scorecard labels them as supporting |
 | Prompt injection in Slack or ticket text | Source text is data only; can't trigger tools or write memory |
@@ -156,7 +164,7 @@ A PRD without both dates gets **Can't tell: no time box**, with a suggested pair
   1. **Every evidence ID exists** in this run's pulled data, and every number in "target vs. actual" appears in the cited source.
   2. **Verdict rules hold:** a feature with no measurable criterion, or no Met/Missed result, is Can't tell; a verdict resting on a single source is Low confidence.
   3. **Time box holds:** nothing is graded before its data-ready date (it shows Too early); nothing is marked Missed before its target date; a final verdict appears only on or after the target date.
-  4. **Criteria match the feature's PRD** as written at launch, and no criterion comes from any other source.
+  4. **Criteria match the current PRD**, and no criterion comes from any other source. Every difference from the launch snapshot carries a Criteria changed tag (old vs. new, date, who) and a result against the launch version. A change Juno didn't report is added from the PRD's version history.
   5. **History matches:** the trend shown for each criterion matches the stored past scorecards.
   6. **Format holds:** at most 8 features, ordered Off track → Can't tell → On track → Too early, at most 450 words outside the appendix.
   7. **No personal details** (names, emails, phone numbers) in any quote.
@@ -176,7 +184,7 @@ Early candidates: verdict agreement with a PM's own call on a sample of past lau
 Every capability not in the verb list, and every action tiered **blocked**, is a decision on the record, not an omission:
 
 - Any tool not on the allowlist in 02, however useful it looks mid-run.
-- Editing a feature's success criteria or time box (Juno may only propose a change).
+- Editing a feature's success criteria or time box (Juno may only propose a change; people's changes are flagged, not blocked).
 - Using success criteria from anywhere other than the feature's PRD.
 - Turning features off, rolling them back, or changing the roadmap.
 - Sending results to anyone other than the owning PM: team channels, leaders and customers are blocked.
