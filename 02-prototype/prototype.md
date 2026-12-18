@@ -31,7 +31,9 @@ Built in Claude (Code tab) and published as a public Claude artifact. Live runs 
   - **SAML SSO** is **On track**, met early. Slack mentions a bigger goal ("all 5 deals"), but it isn't in the PRD, so it isn't graded.
   - **Bulk export v2** is **On track**: both targets met by its Dec 1 target date.
   - **Usage alerts** is **Too early**: it's at 4% of a 30% target, but its data-ready date is Jan 1, so it isn't flagged.
-- **Source toggles:** turning off a source shows the effect. With PRD criteria off, every verdict falls back to "Can't tell".
+- **Two tabs, so the product and the stand-ins don't blur together:**
+  - **Readout:** what the PM sees each week, the scorecard and nothing else.
+  - **Simulator:** everything that stands in for the real systems: the editable sample data, a live **Run check-in** button, the harness checks applied to the current readout, and a **Simulate a source outage** panel. Taking a source down re-checks the readout instantly: with product usage down, its criteria show "No data" and those features become "Can't tell"; with a supporting source down, confidence drops one level; with PRD criteria down, every verdict is "Can't tell". The readout names the sources that are down.
 
 ### Build prompt (Role · Task · Constraints · Format)
 
