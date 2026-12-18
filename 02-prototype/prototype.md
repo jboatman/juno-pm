@@ -6,71 +6,82 @@
 
 **Juno · Launch check-in:** https://claude.ai/artifact/1HgmsNTDWvLDPLMhVhVcAZ
 
-Built in Claude (Code tab) and published as a public Claude artifact. Live runs send Juno's [M1 skill file](../01-prompting/skill-file.md) to Claude word for word, followed by each launch's success criteria and data.
+Built in Claude (Code tab) and published as a public Claude artifact. Live runs send Juno's [M1 skill file](../01-prompting/skill-file.md) to Claude word for word, followed by each feature's PRD criteria and time box, past scorecards and data.
 
 ## What it demonstrates
 
-**The problem:** features ship, the team moves on, and nobody goes back to check whether they worked. Success criteria sit in a spec nobody reopens.
+**The problem:** features ship, the team moves on, and nobody goes back to check whether they worked. Success criteria sit in a PRD nobody reopens.
 
-**The one flow:** a launch check-in. For every launched feature, Juno takes the success criteria it shipped with, checks them against the data, and returns a scorecard the PM can act on.
+**The one flow:** a launch check-in. For every launched feature, Juno takes the success criteria and time box from its PRD, checks them against the data, compares with past scorecards, and returns a scorecard the PM can act on.
 
-- **Candidate:** Launch check-in (Juno pillars: *flagging risks* and *turning signals into insight*; use cases: **Insights**, then **Automation** once it runs on a 30/60/90-day schedule).
-- **Who / when:** the PM, at each launch's day-30, day-60 and day-90 checkpoints, and before quarterly planning.
+- **Candidate:** Launch check-in (Juno pillars: *flagging risks* and *turning signals into insight*; use cases: **Insights**, then **Automation** once it runs weekly on its own).
+- **Who / when:** the PM, weekly while any feature is inside its time box, and before quarterly planning.
 - **What it takes off my plate:** chasing down data for features we've already moved on from: pulling dashboards, Salesforce notes and churn reasons by hand, or more often never doing it at all.
-- **Sources (hypothetical access):** success criteria plus **product usage, Salesforce, churn, NPS, Jira, Slack, meeting notes and engineering escalations**.
+- **The time box:** each feature's PRD sets a **data-ready date** (when usage data should mean something) and a **target date** (when, per the launch hypothesis, it should meet its criteria). Before the data-ready date a feature shows as **Too early** and is never flagged as failing. Between the dates Juno judges whether it's on pace. At the target date it gives the final verdict.
+- **Sources (hypothetical access):** the feature's PRD (the only source of success criteria), past scorecards, plus **product usage, Salesforce, churn, NPS, Jira, Slack, meeting notes and engineering escalations**.
 - **Output, per the skill file's Format:**
   - a one-line bottom line
-  - a scorecard ordered Off track → Can't tell → On track, showing target vs. actual for each criterion, a verdict, a confidence label, source IDs and a recommendation (Keep, Iterate, Kill or Instrument)
+  - a scorecard ordered Off track → Can't tell → On track → Too early, showing each feature's time box, target vs. actual for each criterion, the trend across past scorecards, a verdict, a confidence label, source IDs and a recommendation (Keep, Iterate, Kill, Instrument or Wait)
   - a "Needs a decision" list
   - caveats
   - a collapsible reasoning section
-- **Sample run (5 launches):**
-  - **Guided team invites** is **Off track**: it missed both goals, and a churned customer said their team "never really got set up".
-  - **AI summaries on mobile** and **Dark mode** are **Can't tell**: their criteria were vague or never written.
-  - **SAML SSO** and **Bulk export v2** are **On track**.
-- **Source toggles:** turning off a source, e.g. product usage, shows how verdicts fall back to "Can't tell" without data.
+- **Sample run (6 launches, as of Dec 14):**
+  - **Guided team invites** is **Off track** with a month still to go: both numbers have barely moved in six weeks (3.1 → 2.9 days; 41% → 42%), so it can't reach its Jan 15 target. A meeting note and a churned customer show why.
+  - **AI summaries on mobile** and **Dark mode** are **Can't tell**: one has a vague goal, the other has no PRD criteria or dates.
+  - **SAML SSO** is **On track**, met early. Slack mentions a bigger goal ("all 5 deals"), but it isn't in the PRD, so it isn't graded.
+  - **Bulk export v2** is **On track**: both targets met by its Dec 1 target date.
+  - **Usage alerts** is **Too early**: it's at 4% of a 30% target, but its data-ready date is Jan 1, so it isn't flagged.
+- **Source toggles:** turning off a source shows the effect. With PRD criteria off, every verdict falls back to "Can't tell".
 
 ### Build prompt (Role · Task · Constraints · Format)
 
-- **Role:** Juno, RocketShip's AI Associate PM. A skeptical product analyst that gives verdicts and recommendations, never changes roadmaps or kills features itself.
+- **Role:** Juno, RocketShip's AI Associate PM. A skeptical product analyst that gives verdicts and recommendations, never changes roadmaps, edits PRDs or kills features itself.
 - **Task:** for each launched feature:
-  1. Check its criteria are measurable (metric, target, date).
-  2. Find its 30/60/90-day checkpoint.
+  1. Read its success criteria from the PRD only, and check they're measurable.
+  2. Place it in its time box: too early, in progress or final.
   3. Compare target vs. actual.
-  4. Give a verdict: On track, Off track or Can't tell.
-  5. Explain why, using qualitative sources.
-  6. Recommend Keep, Iterate, Kill or Instrument.
+  4. Show the trend across past scorecards.
+  5. Give a verdict: On track, Off track, Can't tell or Too early.
+  6. Explain why, using qualitative sources.
+  7. Recommend Keep, Iterate, Kill, Instrument or Wait.
 - **Constraints:**
-  - every Met or Missed cites a source ID
+  - criteria and dates come only from the PRD
+  - nothing is graded before its data-ready date, and nothing is Missed before its target date
+  - every Met, Not yet or Missed cites a source ID
   - no measurable criterion means no verdict
-  - don't grade a criterion before its date
+  - past scorecards are never rewritten
   - correlation isn't cause
   - a verdict resting on one source is Low confidence
   - remove emails and phone numbers from quotes
-  - **refuse** with no criteria or data, or when asked to spin the results
-- **Format:** bottom line, scorecard of up to 8 features, needs a decision, caveats, collapsed reasoning.
+  - **refuse** with no criteria or data, or when asked to spin the results or move the dates
+- **Format:** bottom line, scorecard of up to 8 features with time box and trend, needs a decision, caveats, collapsed reasoning.
 
 ## Debrief
 
 - **What worked:**
   - The "Can't tell" verdict is the most useful output. It shows that launches with vague goals ("improve engagement") can't be judged at all, which is the real root of the problem.
+  - The time box removes the biggest false alarm: slow-adopting features aren't flagged as failing before their data can show anything.
+  - Past scorecards turn a snapshot into a trend. Invites hasn't missed its target yet, but the trend shows it will, so the PM can act a month early.
   - Putting target and actual side by side, with source IDs, makes each verdict easy to check and hard to argue with.
-  - Mixing in qualitative sources explains the numbers. Invites missed their goals, and a meeting note and a churn exit survey show why: admins thought the step was optional.
   - The guardrails are also checked in code:
+    - a criterion that doesn't come from a PRD line isn't graded
+    - nothing is graded before its data-ready date
+    - nothing is Missed before its target date, and a Missed target at the target date means Off track
+    - a feature with no time box is "Can't tell"
     - every evidence ID must exist in the input
     - a verdict with no measured criterion becomes "Can't tell"
     - single-source verdicts are capped at Low
-    - the scorecard is capped at 8 features
     - emails and phone numbers are masked
 - **What broke / felt like a toy:**
   - All data is pasted sample text, and Salesforce, usage, churn and the rest are hypothetical. In reality, getting clean per-feature usage data is the hardest part.
-  - It only works if success criteria were written down at launch. Juno can flag a vague goal, but it can't fix one after the fact.
+  - It only works if each PRD has measurable criteria and both dates. Juno can flag what's missing, but it can't fix it after the fact.
+  - Past scorecards are pasted in by hand. Nothing stores them yet.
   - The example scorecard shown on load was written by hand to the skill file. Only live runs come from Claude, and they vary from run to run.
-  - It's a one-off check, not a schedule. Nothing reminds anyone at day 30, 60 or 90 yet.
+  - It's a one-off check, not a schedule.
   - The page holds a copy of the skill file, so editing `skill-file.md` means republishing the prototype.
 - **What I'd change next pass:**
-  - Capture success criteria at launch: have Juno read the spec or PRD and reject goals without a metric, target and date.
-  - Run on a schedule: post a check-in to Slack at each feature's day 30, 60 and 90 (the Automation step).
+  - Require the time box at launch: have Juno review each PRD and flag goals without a metric, a target, a data-ready date and a target date.
+  - Run weekly on its own and post the scorecard to the PM (the Automation step).
+  - Store every scorecard automatically, as the M3 harness specifies, instead of pasting history in.
   - Connect real data: product analytics first, then Salesforce for renewals, expansions and churn.
-  - Track each feature's verdict over time, so a launch drifting from On track to Off track gets flagged.
   - Have the page read `skill-file.md` from the repo directly, so the two can't drift apart.
