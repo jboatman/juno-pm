@@ -39,12 +39,12 @@ Verdicts: **On track**, **Off track**, **Can't tell** (no measurable criterion, 
 
 **Required sources, and exclusions**
 
-Required: the feature's PRD (success criteria, data-ready date, target date, owner, version history) — the only source of success criteria; past Juno scorecards; product usage from the analytics warehouse (adoption, activation, task success, error rates); Salesforce (renewals, expansions, opportunities that reference the feature); churn records and exit reasons; NPS verbatims and scores; Jira bugs and requests linked to the feature's epic; Slack team and customer-feedback channels; customer meeting notes; engineering escalations tagged to the feature.
+Required: the feature's PRD (success criteria, data-ready date, target date, owner, version history) — the only source of success criteria; past Juno scorecards; product usage — feature events tracked in **Amplitude** and loaded daily into **Snowflake**, where Juno reads a set of pre-approved metrics, one per success criterion (adoption, activation, task success, error rates); Salesforce (renewals, expansions, opportunities that reference the feature); churn records and exit reasons; NPS verbatims and scores; Jira bugs and requests linked to the feature's epic; Slack team and customer-feedback channels; customer meeting notes; engineering escalations tagged to the feature.
 Excluded: HR, performance and compensation data (Juno judges features, never people); billing and revenue-recognition systems (out of scope for v1; Salesforce covers revenue signals); direct messages and private Slack channels (privacy); personal contact details (account names/IDs only); goals stated anywhere other than the PRD.
 
 **How fresh must it be**
 
-Usage and Salesforce: as of the previous day's warehouse load (under 24 hours); every scorecard prints its "data as of" date. PRD, NPS, Jira, Slack, notes and escalations: read live each run. If a PRD's criteria or dates change after launch, Juno grades against the current version and flags the change with old vs. new, date and who.
+Usage and Salesforce: as of the previous day's Snowflake load from Amplitude and Salesforce (under 24 hours); every scorecard prints its "data as of" date. PRD, NPS, Jira, Slack, notes and escalations: read live each run. If a PRD's criteria or dates change after launch, Juno grades against the current version and flags the change with old vs. new, date and who.
 Unreachable source: if product usage or the PRD is down, fail loudly. Affected criteria are "No data", the verdict is Can't tell, and the scorecard names the missing source. If a supporting source is down, degrade: verdict still given, confidence drops one level, the gap is listed in Caveats.
 
 ## 02 Tools · System Capabilities
@@ -52,7 +52,7 @@ Unreachable source: if product usage or the PRD is down, fail loudly. Affected c
 **The verb list**
 
 Strict allowlist — Juno can call only these 14 tools, each through a scoped service account:
-list_features_in_window (read) · get_feature_prd (read) · get_scorecard_history (read) · query_usage — pre-approved metric queries only (read) · query_salesforce (read) · query_churn (read) · search_feedback — NPS, Jira, Slack, notes, escalations (read) · draft_scorecard (draft) · draft_criterion_rewrite (draft) · draft_followup_ticket (draft) · save_scorecard — history only (write) · save_verdict (write) · create_jira_ticket (write) · send_scorecard_to_pm (send)
+list_features_in_window (read) · get_feature_prd (read) · get_scorecard_history (read) · query_usage — pre-approved Snowflake metric views only, read-only role (read) · query_salesforce (read) · query_churn (read) · search_feedback — NPS, Jira, Slack, notes, escalations (read) · draft_scorecard (draft) · draft_criterion_rewrite (draft) · draft_followup_ticket (draft) · save_scorecard — history only (write) · save_verdict (write) · create_jira_ticket (write) · send_scorecard_to_pm (send)
 
 **Deliberate omissions**
 
@@ -134,7 +134,7 @@ Any capability not in the verb list above, and any action tiered `blocked`. Both
 - Using success criteria from anywhere other than the feature's PRD.
 - Turning features off, rolling them back, or changing the roadmap. "Kill" is a recommendation.
 - Sending results to anyone other than the owning PM: team channels, leaders and customers are blocked.
-- Free-form queries against the data warehouse.
+- Free-form queries against Snowflake, and any direct access to Amplitude.
 - Reading HR, performance, compensation, billing or private-message data.
 - Judging individual people's performance from launch outcomes.
 - Writing success criteria for features before launch: a natural next capability, not part of this one.
