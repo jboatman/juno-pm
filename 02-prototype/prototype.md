@@ -32,7 +32,7 @@ Built in Claude (Code tab) and published as a public Claude artifact. Live runs 
   - **Bulk export v2** is **On track**: both targets met by its Dec 1 target date.
   - **Usage alerts** is **Too early**: it's at 4% of a 30% target, but its data-ready date is Jan 1, so it isn't flagged.
 - **Two tabs, so the product and the stand-ins don't blur together:**
-  - **Readout:** what the PM sees each week, the scorecard and nothing else.
+  - **Readout:** what the PM sees each week, as a dashboard: status tiles with a count per verdict (🚨 Off track, 🤷 Can't tell, ✅ On track, 🌱 Too early), the bottom line next to "Needs a decision", then one card per feature showing its time box as a timeline with a "today" marker, each criterion with a status emoji (✅ Met, ⏳ Not yet, ❌ Missed, 🕳️ No data, ❓ Not measurable), a trend sparkline from past scorecards, the recommendation (👍 Keep, 🔧 Iterate, 🛑 Kill, 📏 Instrument, ⏳ Wait) and the evidence behind it.
   - **Simulator:** everything that stands in for the real systems: the editable sample data, a live **Run check-in** button, the harness checks applied to the current readout, and a **Simulate a source outage** panel. Taking a source down re-checks the readout instantly: with product usage down, its criteria show "No data" and those features become "Can't tell"; with a supporting source down, confidence drops one level; with PRD criteria down, every verdict is "Can't tell". The readout names the sources that are down.
 
 ### Build prompt (Role · Task · Constraints · Format)
